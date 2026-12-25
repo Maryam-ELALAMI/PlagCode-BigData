@@ -10,19 +10,25 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS}
       - KAFKA_CLIENT_ID=${KAFKA_CLIENT_ID}
       - MINIO_ENDPOINT=${MINIO_ENDPOINT}
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       - MINIO_BUCKET=${MINIO_BUCKET}
       - PLAGCODE_LOG_LEVEL=INFO
     ports:
-      - "8001:8000"
+      - "127.0.0.1:8001:8000"
     depends_on:
-      - postgres
-      - redis
-      - kafka
-      - minio
-      - kafka-init
-      - minio-init
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      minio:
+        condition: service_started
+      kafka-init:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
     networks:
       - plagcode-net
 
@@ -36,19 +42,25 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS}
       - KAFKA_CLIENT_ID=${KAFKA_CLIENT_ID}
       - MINIO_ENDPOINT=${MINIO_ENDPOINT}
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       - MINIO_BUCKET=${MINIO_BUCKET}
       - PLAGCODE_LOG_LEVEL=INFO
       - WORKER_GROUP_ID=normalizer-worker
     command: ["python", "-m", "app.workers.normalizer_worker"]
     depends_on:
-      - postgres
-      - redis
-      - kafka
-      - minio
-      - kafka-init
-      - minio-init
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      minio:
+        condition: service_started
+      kafka-init:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
     networks:
       - plagcode-net
 
@@ -62,16 +74,19 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS}
       - KAFKA_CLIENT_ID=${KAFKA_CLIENT_ID}
       - MINIO_ENDPOINT=${MINIO_ENDPOINT}
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       - MINIO_BUCKET=${MINIO_BUCKET}
       - PLAGCODE_LOG_LEVEL=INFO
       - WORKER_GROUP_ID=candidate-retrieval-worker
     command: ["python", "-m", "app.workers.candidate_retrieval_worker"]
     depends_on:
-      - postgres
-      - kafka
-      - kafka-init
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      kafka-init:
+        condition: service_completed_successfully
     networks:
       - plagcode-net
 
@@ -85,17 +100,21 @@ services:
       - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS}
       - KAFKA_CLIENT_ID=${KAFKA_CLIENT_ID}
       - MINIO_ENDPOINT=${MINIO_ENDPOINT}
-      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
-      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       - MINIO_BUCKET=${MINIO_BUCKET}
       - PLAGCODE_LOG_LEVEL=INFO
       - WORKER_GROUP_ID=scoring-worker
     command: ["python", "-m", "app.workers.scoring_worker"]
     depends_on:
-      - postgres
-      - redis
-      - kafka
-      - kafka-init
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      kafka-init:
+        condition: service_completed_successfully
     networks:
       - plagcode-net
 
@@ -131,26 +150,36 @@ services:
       [
         "bash",
         "-lc",
-        "echo 'Waiting for Kafka...'; cub kafka-ready -b kafka:9092 1 30; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.submitted --partitions 6 --replication-factor 1; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.normalized --partitions 6 --replication-factor 1; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.candidates --partitions 12 --replication-factor 1; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.scored --partitions 3 --replication-factor 1; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.deadletter --partitions 3 --replication-factor 1; echo 'Kafka topics created.';"
+        "set -e; echo 'Waiting for Kafka...'; cub kafka-ready -b kafka:9092 1 90; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.submitted --partitions 6 --replication-factor 1; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.normalized --partitions 6 --replication-factor 1; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.candidates --partitions 12 --replication-factor 1; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.scored --partitions 3 --replication-factor 1; kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic code.deadletter --partitions 3 --replication-factor 1; echo 'Kafka topics created.';"
       ]
     networks:
       - plagcode-net
 
   redis:
     image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     networks:
       - plagcode-net
 
   postgres:
     image: postgres:16-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U plag -d plagdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
     env_file:
       - ./.env
     environment:
       - POSTGRES_DB=plagdb
       - POSTGRES_USER=plag
-      - POSTGRES_PASSWORD=plag
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./backend/db/migrations:/docker-entrypoint-initdb.d:ro
@@ -166,25 +195,29 @@ services:
       - MINIO_ROOT_PASSWORD=${MINIO_SECRET_KEY}
     command: ["server", "/data", "--console-address", ":9001"]
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - minio-data:/data
     networks:
       - plagcode-net
 
   minio-init:
-    image: alpine:3.20
+    image: minio/mc:latest
     depends_on:
       - minio
     env_file:
       - ./.env
+    entrypoint: ["/bin/sh", "-ec"]
     command:
-      [
-        "/bin/sh",
-        "-lc",
-        "set -e; echo 'Installing mc...'; apk add --no-cache curl ca-certificates; curl -sSL https://dl.min.io/client/mc/release/linux-amd64/mc -o /usr/local/bin/mc; chmod +x /usr/local/bin/mc; echo 'Waiting for MinIO...'; until /usr/local/bin/mc alias set plagcode http://minio:9000 ${MINIO_ACCESS_KEY} ${MINIO_SECRET_KEY}; do sleep 1; done; /usr/local/bin/mc mb --ignore-existing plagcode/${MINIO_BUCKET}; echo 'MinIO bucket ensured.';"
-      ]
+      - |
+        attempts=0
+        until mc alias set plagcode http://minio:9000 "$${MINIO_ACCESS_KEY}" "$${MINIO_SECRET_KEY}" >/dev/null 2>&1; do
+          attempts=$$((attempts + 1))
+          if [ "$$attempts" -ge 60 ]; then echo "MinIO unavailable"; exit 1; fi
+          sleep 2
+        done
+        mc mb --ignore-existing "plagcode/$${MINIO_BUCKET}"
     networks:
       - plagcode-net
 
@@ -193,7 +226,7 @@ services:
       context: .
       dockerfile: ./nginx/Dockerfile
     ports:
-      - "8082:80"
+      - "127.0.0.1:8082:80"
     depends_on:
       - api
     networks:

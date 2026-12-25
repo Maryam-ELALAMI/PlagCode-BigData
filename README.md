@@ -135,7 +135,7 @@ docker-compose.yml       # Services, networks, volumes
 
 ```bash
 # 1. Create your configuration (do not overwrite an existing .env)
-cp .env.example .env          # PowerShell: Copy-Item .env.example .env
+python scripts/create_dev_env.py
 
 # 2. Build and start
 docker compose up -d --build
@@ -157,7 +157,7 @@ Expected state:
 | PostgreSQL | `localhost:5432` |
 
 > [!NOTE]
-> Keep `.env` and real credentials out of version control. The Compose file sets local PostgreSQL credentials explicitly, so changing `.env` alone does not override them. Database initialization scripts run only when the PostgreSQL data directory is first created. The MinIO console is not published by default.
+> Keep `.env` and real credentials out of version control. The Compose file reads PostgreSQL and MinIO credentials from `.env`. Database initialization scripts run only when the PostgreSQL data directory is first created. Host ports, including the MinIO console, are restricted to loopback.
 
 ---
 
@@ -377,3 +377,8 @@ python -m unittest discover -s backend/tests -v
 ```
 
 These lightweight tests cover normalization, tokenization, Jaccard overlap and empty inputs. They do not require Docker or validate the complete Kafka/MinIO/PostgreSQL pipeline.
+
+
+## Secure local setup and integration tests
+
+Generate fresh local credentials with `python scripts/create_dev_env.py` rather than using literal placeholder values from `.env.example`. See [SECURITY.md](SECURITY.md) for migration of an existing `.env`, port restrictions, and the end-to-end integration test. The CI workflow uses disposable test data only.

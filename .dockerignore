@@ -3,3 +3,13 @@ dist
 uploads
 __pycache__
 .git
+
+# Exclude credentials, runtime data and archived code
+.env
+.env.*
+**/.env
+**/.env.*
+backend/uploads/
+legacy_archive/
+**/__pycache__/
+**/node_modules/

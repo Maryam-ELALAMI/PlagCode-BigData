@@ -1,0 +1,34 @@
+name: Docker integration smoke
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate disposable local credentials
+        run: python scripts/create_dev_env.py
+      - name: Validate Compose
+        run: docker compose config --quiet
+      - name: Build and start isolated stack
+        run: docker compose up -d --build
+      - name: Run similarity unit tests
+        run: python -m unittest discover -s backend/tests -v
+      - name: Scan synthetic source files end to end
+        run: python scripts/integration_smoke.py
+      - name: Service status
+        if: always()
+        run: docker compose ps -a
+      - name: Remove disposable containers and data
+        if: always()
+        run: docker compose down -v --remove-orphans
