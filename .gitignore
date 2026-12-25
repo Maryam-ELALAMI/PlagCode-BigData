@@ -25,3 +25,8 @@ frontend/dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# Environment variants and Python test cache
+.env.*
+!.env.example
+.pytest_cache/
