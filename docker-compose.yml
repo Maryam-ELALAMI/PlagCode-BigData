@@ -168,7 +168,7 @@ services:
   postgres:
     image: postgres:16-alpine
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U plag -d plagdb"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U plag -d plagdb"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -187,7 +187,9 @@ services:
       - plagcode-net
 
   minio:
-    image: minio/minio:latest
+    build:
+      context: ./infra/minio
+      target: server
     env_file:
       - ./.env
     environment:
@@ -203,7 +205,9 @@ services:
       - plagcode-net
 
   minio-init:
-    image: minio/mc:latest
+    build:
+      context: ./infra/minio
+      target: client
     depends_on:
       - minio
     env_file:

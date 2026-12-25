@@ -22,3 +22,7 @@ docker compose down
 ```
 
 The test uses two temporary identical synthetic source files, checks the Nginx web route, API readiness, scan completion, pair score, and retrieved file contents. It exercises the configured Kafka workers, PostgreSQL and MinIO. The CI workflow uses a fresh disposable stack and removes its test volumes. Do not run a destructive volume cleanup against an existing deployment. This is not a load test, penetration test or model-accuracy benchmark.
+
+## MinIO image availability
+
+The upstream Docker Hub images stopped being downloadable. The Compose stack builds the pinned official MinIO community server and client source releases using `infra/minio/Dockerfile`. The source project was archived in 2026; these versions are not a currently maintained storage solution and are limited to local academic evaluation. A production migration to maintained S3-compatible storage requires separate compatibility and data-migration review.
