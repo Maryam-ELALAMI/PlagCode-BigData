@@ -15,6 +15,8 @@
   <img alt="MinIO" src="https://img.shields.io/badge/MinIO-S3-C72E49?logo=minio&logoColor=white">
 </p>
 
+The [Cloud-computing repository](https://github.com/Maryam-ELALAMI/Cloud-computing) documents the container-deployment variant of this project.
+
 PlagCode compares source files and presents their overlap as scores, tables and visualizations. The current engine is **lexical**: it measures how many distinct tokens two files share. Structural and semantic methods, together with a reproducible evaluation, are the next milestones (see [Roadmap](#roadmap)).
 
 > [!IMPORTANT]
@@ -364,3 +366,14 @@ Planned work, not current capabilities.
 ## Responsible use
 
 Use PlagCode to find similarities worth investigating and discussing. Shared templates, common algorithms and short files can produce misleading scores. Human review and contextual evidence are required before drawing any conclusion about plagiarism.
+
+
+## Unit tests / Tests unitaires
+
+From the repository root, run:
+
+```bash
+python -m unittest discover -s backend/tests -v
+```
+
+These lightweight tests cover normalization, tokenization, Jaccard overlap and empty inputs. They do not require Docker or validate the complete Kafka/MinIO/PostgreSQL pipeline.
